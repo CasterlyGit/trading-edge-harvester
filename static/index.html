@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08100e">
+  <title>Edge Harvester</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="shell topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span>EDGE / HARVESTER</span>
+    </a>
+    <div class="status-line"><span class="pulse"></span><span id="feedStatus">PUBLIC FEED</span><span class="mode">PAPER ONLY</span></div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">STRUCTURAL PREDICTION-MARKET RESEARCH</p>
+        <h1>Find the edge.<br><em>Prove it before risking it.</em></h1>
+        <p class="lede">A fee-aware scanner for deterministic inconsistencies, probability gaps, and market-making candidates across live Kalshi contracts.</p>
+      </div>
+      <div class="scan-orbit">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <button id="scanButton" class="scan-button"><span>SCAN LIVE</span><small id="scanSub">400 events max</small></button>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat"><span>EVENTS SCANNED</span><strong id="eventsCount">—</strong><small id="scanTime">awaiting first scan</small></article>
+      <article class="stat"><span>MARKETS CHECKED</span><strong id="marketsCount">—</strong><small>public top-of-book quotes</small></article>
+      <article class="stat accent"><span>EXECUTABLE SIGNALS</span><strong id="executableCount">—</strong><small>after estimated fees</small></article>
+      <article class="stat"><span>RESEARCH SIGNALS</span><strong id="researchCount">—</strong><small>not guaranteed edges</small></article>
+    </section>
+
+    <section class="workspace">
+      <div class="opportunity-panel panel">
+        <div class="panel-head">
+          <div><p class="eyebrow">LIVE CANDIDATES</p><h2>Opportunity queue</h2></div>
+          <div class="controls">
+            <input id="searchInput" aria-label="Search opportunities" placeholder="Search market…">
+            <select id="filterSelect" aria-label="Filter opportunities"><option value="all">All signals</option><option value="executable">Executable only</option><option value="research">Research only</option></select>
+          </div>
+        </div>
+        <div id="opportunities" class="opportunities">
+          <div class="empty-state"><div class="radar"></div><h3>No scan yet</h3><p>Run the live scanner. Nothing here is a promise of profit.</p></div>
+        </div>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel account-card">
+          <div class="panel-head compact"><div><p class="eyebrow">SANDBOX CAPITAL</p><h2>$100 experiment</h2></div><button id="resetButton" class="ghost">Reset</button></div>
+          <div class="equity"><span>Projected equity</span><strong id="equity">$100.00</strong><small id="projectedEdge">+$0.00 structural edge</small></div>
+          <div class="meter"><i id="exposureMeter"></i></div>
+          <div class="account-row"><span>Cash</span><b id="cash">$100.00</b></div>
+          <div class="account-row"><span>Open exposure</span><b id="exposure">$0.00 / $25</b></div>
+          <div id="positions" class="positions"><p>No paper positions yet.</p></div>
+        </section>
+
+        <section class="panel doctrine">
+          <p class="eyebrow">THE RULE</p>
+          <blockquote>Estimated edge must exceed fees, slippage, uncertainty, and operational failure.</blockquote>
+          <ul>
+            <li><span>01</span> Deterministic checks first</li>
+            <li><span>02</span> AI as evidence, never authority</li>
+            <li><span>03</span> Paper proof before capital</li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel method">
+      <div><p class="eyebrow">CURRENT ENGINE</p><h2>What this build can actually prove</h2></div>
+      <div class="method-grid">
+        <article><span class="method-icon safe">Σ</span><h3>NO-basket floor</h3><p>For mutually exclusive outcomes, at least N−1 NO legs pay. We compare that floor with every ask plus conservative taker fees.</p></article>
+        <article><span class="method-icon warn">?</span><h3>Probability gap</h3><p>A YES basket below $1 is interesting, but it is not arbitrage unless the listed outcomes are exhaustive. The engine keeps the distinction visible.</p></article>
+        <article><span class="method-icon neutral">↔</span><h3>Maker candidates</h3><p>Wide, active spreads are research targets—not profit. A later model must survive queue position, adverse selection, and inventory.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="detailDialog">
+    <button class="dialog-close" aria-label="Close">×</button>
+    <div id="dialogContent"></div>
+  </dialog>
+  <footer class="shell">EXPERIMENTAL RESEARCH SOFTWARE · LIVE ORDERS DISABLED · <a href="https://docs.kalshi.com" target="_blank" rel="noreferrer">API DOCS ↗</a></footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
+
