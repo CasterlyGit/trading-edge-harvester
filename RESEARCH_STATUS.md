@@ -48,9 +48,8 @@ unread.
 - Interpreting an infinite profit factor from a tiny sample as a usable metric.
 - Combining different-minute quotes from separate legs into a structural
   basket that could never have been submitted simultaneously.
-- Combining different-minute quotes from separate legs into a structural
-  basket that could never have been submitted simultaneously.
 
 ## Required next evidence
 
 The written promotion gate requires at least 250 blind trades across 20 decision dates and five series, a positive 95% bootstrap lower bound after costs, controlled series concentration, and survival under doubled execution haircuts. Until then the correct system behavior is to keep collecting evidence and reject non-robust hypotheses.
+
