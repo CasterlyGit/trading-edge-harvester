@@ -91,7 +91,7 @@ def market_series(market: dict[str, Any]) -> str:
     return market.get("series_ticker") or market["ticker"].split("-")[0]
 
 
-def deterministic_sample(markets: list[dict[str, Any]], size: int) -> list[dict[str, Any]]:
+def deterministic_sample(markets: list[dict[str, Any]], size: int, offset: int = 0) -> list[dict[str, Any]]:
     """Stable round-robin sample across series and close dates.
 
     The historical archive can be dominated by a single burst of fifteen-minute
@@ -109,19 +109,20 @@ def deterministic_sample(markets: list[dict[str, Any]], size: int) -> list[dict[
     for key in sorted(groups):
         ordered_groups.append(sorted(groups[key], key=lambda item: hashlib.sha256(item["ticker"].encode()).hexdigest()))
     sample: list[dict[str, Any]] = []
+    requested = max(0, offset) + max(0, size)
     row = 0
-    while len(sample) < size:
+    while len(sample) < requested:
         added = False
         for group in ordered_groups:
             if row < len(group):
                 sample.append(group[row])
                 added = True
-                if len(sample) >= size:
+                if len(sample) >= requested:
                     break
         if not added:
             break
         row += 1
-    return sample
+    return sample[max(0, offset):]
 
 
 def quote_before(candles: list[dict[str, Any]], decision_ts: int) -> dict[str, Any] | None:
@@ -213,13 +214,15 @@ def fetch_one(client: HistoricalClient, market: dict[str, Any], cache_dir: Path)
         return market, None, str(exc)
 
 
-def run(output_dir: Path, pages: int, sample_size: int, horizon_minutes: int, workers: int, series: list[str] | None = None) -> dict[str, Any]:
+def run(output_dir: Path, pages: int, sample_size: int, horizon_minutes: int, workers: int, series: list[str] | None = None, sample_offset: int = 0) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = output_dir / "candles"
     cache_dir.mkdir(exist_ok=True)
     client = HistoricalClient()
     raw = client.get_historical_markets(pages=pages, series=series)
-    selected = deterministic_sample([m for m in raw if valid_market(m, horizon_minutes)], sample_size)
+    selected = deterministic_sample(
+        [m for m in raw if valid_market(m, horizon_minutes)], sample_size, offset=sample_offset
+    )
     (output_dir / "markets.json").write_text(json.dumps(raw, indent=2))
     observations: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
@@ -243,6 +246,7 @@ def run(output_dir: Path, pages: int, sample_size: int, horizon_minutes: int, wo
         "raw_market_count": len(raw),
         "eligible_market_count": len([m for m in raw if valid_market(m, horizon_minutes)]),
         "sample_size": len(selected),
+        "sample_offset": sample_offset,
         "observation_count": len(observations),
         "error_count": len(errors),
         "horizon_minutes": horizon_minutes,
@@ -260,12 +264,16 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     parser.add_argument("--pages", type=int, default=6, help="historical-market pages, at most 1000 markets each")
     parser.add_argument("--sample-size", type=int, default=300, help="number of eligible markets for candle download")
+    parser.add_argument("--sample-offset", type=int, default=0, help="skip this many deterministic sample rows for a non-overlapping batch")
     parser.add_argument("--horizon-minutes", type=int, default=10)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--series", default="", help="comma-separated historical series tickers; enables stratified multi-date sampling")
     args = parser.parse_args()
     series = [value.strip() for value in args.series.split(",") if value.strip()]
-    summary = run(args.output, args.pages, args.sample_size, args.horizon_minutes, args.workers, series=series or None)
+    summary = run(
+        args.output, args.pages, args.sample_size, args.horizon_minutes, args.workers,
+        series=series or None, sample_offset=args.sample_offset,
+    )
     print(json.dumps(summary, indent=2))
 
 

@@ -57,6 +57,16 @@ class BacktestTests(unittest.TestCase):
         sample = deterministic_sample(markets, 3)
         self.assertEqual({item["series_ticker"] for item in sample}, {"A", "B", "C"})
 
+    def test_sample_offset_advances_without_reusing_first_batch(self):
+        markets = [
+            {"ticker": f"A-{i}", "series_ticker": "A", "close_time": "2026-01-01T00:00:00Z"} for i in range(5)
+        ] + [
+            {"ticker": f"B-{i}", "series_ticker": "B", "close_time": "2026-01-02T00:00:00Z"} for i in range(5)
+        ]
+        first = deterministic_sample(markets, 4)
+        second = deterministic_sample(markets, 4, offset=4)
+        self.assertTrue(set(item["ticker"] for item in first).isdisjoint(item["ticker"] for item in second))
+
     def test_unsettled_training_labels_are_purged(self):
         known = observation(1, 1)
         pending = observation(2, 0)

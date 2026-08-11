@@ -231,11 +231,18 @@ def run(observations: list[dict[str, Any]]) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Edge Harvester protocol-v1 blind backtest")
-    parser.add_argument("observations", type=Path)
+    parser.add_argument("observations", type=Path, nargs="+", help="one or more collected observations.json files")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    observations = json.loads(args.observations.read_text())
+    # Batches are independently reproducible. Deduplicate by ticker before the
+    # global chronological split so re-running a batch cannot inflate evidence.
+    by_ticker: dict[str, dict[str, Any]] = {}
+    for path in args.observations:
+        for row in json.loads(path.read_text()):
+            by_ticker.setdefault(str(row["ticker"]), row)
+    observations = list(by_ticker.values())
     report = run(observations)
+    report["input_files"] = [str(path) for path in args.observations]
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False))
     print(json.dumps({key: value for key, value in report.items() if key not in {"blind_trades"}}, indent=2, allow_nan=False))
 
