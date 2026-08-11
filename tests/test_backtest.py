@@ -1,7 +1,7 @@
 import unittest
 
-from backtest import available_before, decide, evaluate, run, train_bins
-from research import deterministic_sample
+from backtest import available_before, dataset_coverage, decide, evaluate, run, train_bins
+from research import collection_evidence, deterministic_sample
 
 
 def observation(index, outcome, ask=0.40, bid=0.38, series="KXTEST"):
@@ -57,12 +57,27 @@ class BacktestTests(unittest.TestCase):
         sample = deterministic_sample(markets, 3)
         self.assertEqual({item["series_ticker"] for item in sample}, {"A", "B", "C"})
 
+    def test_sample_offset_advances_without_reusing_first_batch(self):
+        markets = [
+            {"ticker": f"A-{i}", "series_ticker": "A", "close_time": "2026-01-01T00:00:00Z"} for i in range(5)
+        ] + [
+            {"ticker": f"B-{i}", "series_ticker": "B", "close_time": "2026-01-02T00:00:00Z"} for i in range(5)
+        ]
+        first = deterministic_sample(markets, 4)
+        second = deterministic_sample(markets, 4, offset=4)
+        self.assertTrue(set(item["ticker"] for item in first).isdisjoint(item["ticker"] for item in second))
+
     def test_unsettled_training_labels_are_purged(self):
         known = observation(1, 1)
         pending = observation(2, 0)
         pending["close_ts"] = 1_700_000_100
         rows = available_before([known, pending], 1_700_000_010)
         self.assertEqual(rows, [known])
+
+    def test_small_dataset_is_not_mistaken_for_sufficient_evidence(self):
+        rows = [observation(i, i % 2, series="A" if i % 2 else "B") for i in range(100)]
+        self.assertFalse(dataset_coverage(rows)["pass"])
+        self.assertFalse(collection_evidence(rows)["pass"])
 
 
 if __name__ == "__main__":

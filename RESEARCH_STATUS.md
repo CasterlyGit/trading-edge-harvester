@@ -4,6 +4,24 @@
 
 ## Completed runs
 
+### Historical collection coverage check (`protocol-v1`)
+
+- Data source: 10 historical-market pages each from the five predeclared
+  series: `KXMLBGAME`, `KXATPCHALLENGERMATCH`, `KXITFMATCH`,
+  `KXITFWMATCH`, and `KXHYPE15M`.
+- Dataset: 44,308 raw markets; 1,200 deterministic sample candidates; 536
+  usable pre-close quote observations across 201 decision dates and five
+  series. Public endpoint failures rejected 297 candle downloads rather than
+  inventing or forward-filling quotes.
+- Dataset hash: raw `985b457f21d5a7d254a99581d9f957b44cb7738075ce8224df7e799b46db1f43`;
+  observations `2ade90448145936100786d60a3b5ac7d1b9327bdab606266eee7aa4ebdea79b`.
+- Result: the new collection gate failed because 536 usable observations is
+  below the 6,250-observation threshold. All 18 predeclared configurations
+  also failed validation, so the 108-observation blind holdout was not read.
+- Decision: **insufficient evidence**. No strategy is approved for demo or
+  live execution, and this run does not establish that the system can recover
+  its invested capital.
+
 ### Calibration residual (`protocol-v1-stratified`)
 
 - Data source: 5,000 archived Kalshi markets from five specified series, sampled across series and close dates.
@@ -52,4 +70,3 @@ unread.
 ## Required next evidence
 
 The written promotion gate requires at least 250 blind trades across 20 decision dates and five series, a positive 95% bootstrap lower bound after costs, controlled series concentration, and survival under doubled execution haircuts. Until then the correct system behavior is to keep collecting evidence and reject non-robust hypotheses.
-

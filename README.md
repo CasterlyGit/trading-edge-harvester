@@ -86,6 +86,27 @@ It requires every basket leg to have a valid quote at the same one-minute
 historical candle boundary, preventing an apparent edge from asynchronous
 prices.
 
+### Evidence before an algorithm claim
+
+The collector now records a `collection_evidence` gate in `metadata.json` and
+the backtest repeats it as `dataset_coverage`. A collection must contain at
+least 6,250 usable quote observations across 20 decision dates and five series
+before it is broad enough to *start* evaluating a selective strategy. This is
+not a profitability result: the existing locked blind-test gate still requires
+250 blind trades, a positive 95% bootstrap lower bound after costs, controlled
+series concentration, and a doubled-haircut stress pass.
+
+Collect in deterministic, non-overlapping batches when a single request is too
+large for the public endpoint. Keep each run directory, then give every
+`observations.json` file to one chronological backtest; duplicate tickers are
+discarded before the split:
+
+```bash
+python3 research.py --pages 10 --sample-size 1200 --sample-offset 0 --series KXMLBGAME,KXATPCHALLENGERMATCH,KXITFMATCH,KXITFWMATCH,KXHYPE15M --output research/runs/batch-000
+python3 research.py --pages 10 --sample-size 1200 --sample-offset 1200 --series KXMLBGAME,KXATPCHALLENGERMATCH,KXITFMATCH,KXITFWMATCH,KXHYPE15M --output research/runs/batch-001
+python3 backtest.py research/runs/batch-000/observations.json research/runs/batch-001/observations.json --output research/runs/combined-report.json
+```
+
 ## Roadmap to live-capable (not enabled yet)
 
 1. Add authenticated **demo** API support using RSA-PSS request signing.
