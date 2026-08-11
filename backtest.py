@@ -21,6 +21,9 @@ from engine import dec, taker_fee
 
 
 FILL_HAIRCUT = 0.01
+COLLECTION_TARGET_OBSERVATIONS = 6_250
+COLLECTION_TARGET_DATES = 20
+COLLECTION_TARGET_SERIES = 5
 CONFIGS = [
     {"bin_width": width, "min_history": minimum, "z": z}
     for width in (0.05, 0.10)
@@ -128,6 +131,25 @@ def bootstrap_lower(trades: list[dict[str, Any]], draws: int = 2000, seed: int =
     return means[max(0, int(draws * 0.025) - 1)]
 
 
+def dataset_coverage(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Separate collection sufficiency from the strategy promotion decision."""
+    dates = {int(row["decision_ts"]) // 86400 for row in rows}
+    series = {str(row["series"]) for row in rows}
+    checks = {
+        "at_least_6250_usable_observations": len(rows) >= COLLECTION_TARGET_OBSERVATIONS,
+        "at_least_20_decision_dates": len(dates) >= COLLECTION_TARGET_DATES,
+        "at_least_5_series": len(series) >= COLLECTION_TARGET_SERIES,
+    }
+    return {
+        "pass": all(checks.values()),
+        "checks": checks,
+        "usable_observations": len(rows),
+        "decision_dates": len(dates),
+        "series_count": len(series),
+        "note": "This measures data breadth only. A passing collection still needs a positive untouched blind test after costs.",
+    }
+
+
 def promotion_gate(result: dict[str, Any], stressed: dict[str, Any]) -> dict[str, Any]:
     blind_lower = bootstrap_lower(result["trades"])
     checks = {
@@ -145,6 +167,7 @@ def promotion_gate(result: dict[str, Any], stressed: dict[str, Any]) -> dict[str
 
 def run(observations: list[dict[str, Any]]) -> dict[str, Any]:
     rows = sorted(observations, key=lambda item: (item["decision_ts"], item["ticker"]))
+    coverage = dataset_coverage(rows)
     n = len(rows)
     train_end, validation_end = int(n * 0.60), int(n * 0.80)
     train, validation, blind = rows[:train_end], rows[train_end:validation_end], rows[validation_end:]
@@ -170,6 +193,7 @@ def run(observations: list[dict[str, Any]]) -> dict[str, Any]:
         return {
             "protocol": "v1",
             "observation_count": n,
+            "dataset_coverage": coverage,
             "split": {"train": len(train), "validation": len(validation), "blind": len(blind)},
             "purged_fit_counts": {"validation": len(validation_model), "blind": len(blind_model)},
             "configuration_count": len(CONFIGS),
@@ -192,6 +216,7 @@ def run(observations: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "protocol": "v1",
         "observation_count": n,
+        "dataset_coverage": coverage,
         "split": {"train": len(train), "validation": len(validation), "blind": len(blind)},
         "purged_fit_counts": {"validation": len(validation_model), "blind": len(blind_model)},
         "configuration_count": len(CONFIGS),

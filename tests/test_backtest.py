@@ -1,7 +1,7 @@
 import unittest
 
-from backtest import available_before, decide, evaluate, run, train_bins
-from research import deterministic_sample
+from backtest import available_before, dataset_coverage, decide, evaluate, run, train_bins
+from research import collection_evidence, deterministic_sample
 
 
 def observation(index, outcome, ask=0.40, bid=0.38, series="KXTEST"):
@@ -63,6 +63,11 @@ class BacktestTests(unittest.TestCase):
         pending["close_ts"] = 1_700_000_100
         rows = available_before([known, pending], 1_700_000_010)
         self.assertEqual(rows, [known])
+
+    def test_small_dataset_is_not_mistaken_for_sufficient_evidence(self):
+        rows = [observation(i, i % 2, series="A" if i % 2 else "B") for i in range(100)]
+        self.assertFalse(dataset_coverage(rows)["pass"])
+        self.assertFalse(collection_evidence(rows)["pass"])
 
 
 if __name__ == "__main__":

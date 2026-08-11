@@ -21,6 +21,9 @@ from kalshi import KalshiPublicClient, KalshiError
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = ROOT / "research" / "runs"
+COLLECTION_TARGET_OBSERVATIONS = 6_250
+COLLECTION_TARGET_DATES = 20
+COLLECTION_TARGET_SERIES = 5
 
 
 def epoch(value: str) -> int:
@@ -162,6 +165,35 @@ def build_observation(market: dict[str, Any], candles: list[dict[str, Any]], hor
     }
 
 
+def collection_evidence(observations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Report whether a dataset is broad enough to begin the locked evaluation.
+
+    This is deliberately a collection gate, not a strategy pass. The target
+    leaves room for a 20% blind split and a selective strategy that needs 250
+    blind trades, but only the backtest promotion gate can approve a strategy.
+    """
+    dates = {datetime.fromtimestamp(int(row["decision_ts"]), tz=timezone.utc).date().isoformat() for row in observations}
+    series = {str(row["series"]) for row in observations}
+    checks = {
+        "at_least_6250_usable_observations": len(observations) >= COLLECTION_TARGET_OBSERVATIONS,
+        "at_least_20_decision_dates": len(dates) >= COLLECTION_TARGET_DATES,
+        "at_least_5_series": len(series) >= COLLECTION_TARGET_SERIES,
+    }
+    return {
+        "pass": all(checks.values()),
+        "checks": checks,
+        "usable_observations": len(observations),
+        "decision_dates": len(dates),
+        "series_count": len(series),
+        "targets": {
+            "usable_observations": COLLECTION_TARGET_OBSERVATIONS,
+            "decision_dates": COLLECTION_TARGET_DATES,
+            "series_count": COLLECTION_TARGET_SERIES,
+        },
+        "note": "Passing this collection gate only permits a blind backtest. It does not demonstrate profitability or authorize any execution.",
+    }
+
+
 def cache_path(cache_dir: Path, ticker: str) -> Path:
     return cache_dir / f"{hashlib.sha256(ticker.encode()).hexdigest()}.json"
 
@@ -203,6 +235,7 @@ def run(output_dir: Path, pages: int, sample_size: int, horizon_minutes: int, wo
                 observations.append(observation)
     observations.sort(key=lambda row: (row["decision_ts"], row["ticker"]))
     (output_dir / "observations.json").write_text(json.dumps(observations, indent=2))
+    evidence = collection_evidence(observations)
     meta = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "pages_requested": pages,
@@ -215,6 +248,7 @@ def run(output_dir: Path, pages: int, sample_size: int, horizon_minutes: int, wo
         "horizon_minutes": horizon_minutes,
         "raw_sha256": hashlib.sha256((output_dir / "markets.json").read_bytes()).hexdigest(),
         "observation_sha256": hashlib.sha256((output_dir / "observations.json").read_bytes()).hexdigest(),
+        "collection_evidence": evidence,
     }
     (output_dir / "errors.json").write_text(json.dumps(errors, indent=2))
     (output_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
